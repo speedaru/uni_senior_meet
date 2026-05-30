@@ -3,6 +3,7 @@
  * AJAX Polling incrémental avec verrouillage anti‑race‑condition
  * et détection des doublons par Set d'IDs.
  * Le contact actif est conservé dans l'URL (paramètre GET contact).
+ * Permet à l'utilisateur de supprimer ses propres messages.
  */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -186,16 +187,22 @@ document.addEventListener('DOMContentLoaded', function () {
         const contenu = escapeHtml(msg.contenu);
 
         let displayPseudo = pseudo;
+        let deleteButtonHtml = '';
         if (parseInt(msg.id_expediteur) === currentUserId) {
             displayPseudo = 'Vous';
+            deleteButtonHtml = `
+                <button class="delete-msg-btn outline secondary" data-id="${msg.id_message}" title="Supprimer" style="padding:0; border:none; background:transparent; cursor:pointer; margin-left:0.5rem;">
+                    🗑️
+                </button>
+            `;
         }
 
         return `
-            <div class="message" style="${extraStyle}">
+            <div class="message" data-msg-id="${msg.id_message}" style="${extraStyle}">
                 <div style="display:flex;align-items:center;gap:0.5rem;">
                     <img src="${avatarUrl}" alt="Avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
                     <strong>${displayPseudo}</strong>
-                    <small>${dateStr}</small>
+                    <small>${dateStr}${deleteButtonHtml}</small>
                 </div>
                 <div style="margin-top:0.25rem;">
                     ${prefixEmoji}${contenu}
@@ -210,6 +217,50 @@ document.addEventListener('DOMContentLoaded', function () {
         div.appendChild(document.createTextNode(str));
         return div.innerHTML;
     }
+
+    // ---------- Délégation d'événement pour la suppression de messages ----------
+    messagesContainer.addEventListener('click', function (e) {
+        const deleteBtn = e.target.closest('.delete-msg-btn');
+        if (!deleteBtn) return;
+
+        e.preventDefault();
+
+        const msgId = deleteBtn.getAttribute('data-id');
+        if (!msgId) return;
+
+        if (!confirm('Voulez-vous vraiment supprimer ce message ?')) {
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('id_message', msgId);
+
+        fetch('../actions/supprimer_message.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(function (response) {
+            if (!response.ok) throw new Error('Erreur réseau');
+            return response.json();
+        })
+        .then(function (data) {
+            if (data.success) {
+                // Supprimer visuellement le message du DOM
+                const messageDiv = deleteBtn.closest('.message');
+                if (messageDiv) {
+                    const msgIdNum = parseInt(msgId);
+                    displayedMessageIds.delete(msgIdNum);
+                    messageDiv.remove();
+                }
+            } else {
+                alert(data.message || 'Erreur lors de la suppression.');
+            }
+        })
+        .catch(function (err) {
+            console.error('Erreur suppression message:', err);
+            alert('Erreur de connexion.');
+        });
+    });
 
     // ---------- Polling toutes les 2 secondes ----------
     setInterval(chargerMessages, 2000);
