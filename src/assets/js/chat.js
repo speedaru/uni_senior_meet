@@ -201,8 +201,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const pseudo = escapeHtml(msg.pseudo);
-        const avatar = msg.avatar ? escapeHtml(msg.avatar) : 'default_avatar.png';
-        const avatarUrl = '../assets/img/' + avatar;
+        const avatarFileName = msg.avatar ? escapeHtml(msg.avatar) : 'default_avatar.png';
+        const avatarUrl = '../assets/img/' + avatarFileName;
 
         const dateObj = new Date(msg.date_envoi);
         const dateStr = dateObj.toLocaleString('fr-FR', {

@@ -1,7 +1,8 @@
 <?php
 /**
  * Page de profil utilisateur (Senior)
- * Permet de consulter ses informations personnelles et de modifier son statut de chat.
+ * Permet de consulter ses informations personnelles, de modifier son statut de chat
+ * et de télécharger une photo de profil de manière sécurisée.
  * Sécurisée par require_login.
  */
 
@@ -34,6 +35,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['statut_chat'])) {
     }
 }
 
+// --- Traitement du formulaire d'upload de photo de profil (ultra-sécurisé) ---
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['photo_profil']) && $_FILES['photo_profil']['error'] === UPLOAD_ERR_OK) {
+    $tmp_path = $_FILES['photo_profil']['tmp_name'];
+
+    // Vérification du vrai type MIME via finfo (plus fiable que mime_content_type)
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime_type = finfo_file($finfo, $tmp_path);
+    finfo_close($finfo);
+
+    // Tableau des types MIME autorisés avec leur extension correspondante
+    $allowed_mimes = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+        'image/gif'  => 'gif',
+    ];
+
+    if (!isset($allowed_mimes[$mime_type])) {
+        $error_message = "Type de fichier non autorisé. Seuls les formats JPEG, PNG, WebP et GIF sont acceptés.";
+    } else {
+        $extension = $allowed_mimes[$mime_type];
+
+        // Génération d'un nom de fichier sécurisé : avatar_{id_user}_{timestamp}.ext
+        $new_filename = 'avatar_' . (int)$_SESSION['id_user'] . '_' . time() . '.' . $extension;
+        $destination = __DIR__ . '/../assets/img/' . $new_filename;
+
+        // Déplacement du fichier temporaire vers le dossier assets/img
+        if (move_uploaded_file($tmp_path, $destination)) {
+            // Mise à jour de la base de données
+            try {
+                $stmt = $pdo->prepare("UPDATE utilisateur SET avatar = ? WHERE id_user = ?");
+                $stmt->execute([$new_filename, $_SESSION['id_user']]);
+                $success_message = "Votre photo de profil a bien été mise à jour.";
+            } catch (PDOException $e) {
+                // En cas d'erreur SQL, on supprime le fichier uploadé pour ne pas laisser d'orphelin
+                unlink($destination);
+                $error_message = "Erreur technique lors de la mise à jour de la base de données.";
+            }
+        } else {
+            $error_message = "Erreur lors du déplacement du fichier.";
+        }
+    }
+}
+
 // --- Récupération des informations de l'utilisateur connecté ---
 $user = null;
 try {
@@ -50,12 +95,9 @@ if (!$user) {
     exit;
 }
 
-// URL de l'avatar par défaut (Discord)
-$default_avatar_url = 'https://media.discordapp.net/attachments/1028708160682332260/1510317324329287832/default_pfp.png?ex=6a1c601e&is=6a1b0e9e&hm=d4e9acac754b3254a3d7c0589163cca961767e825404dca5c0a231c277e3a84b&=&format=webp&quality=lossless';
-
 // Chemin de l'avatar (par défaut si non défini)
 $avatar_file = $user['avatar'] ?? 'default_avatar.png';
-$avatar_path = (!empty($avatar_file) && $avatar_file !== 'default_avatar.png') ? '../assets/img/' . $avatar_file : $default_avatar_url;
+$avatar_path = '../assets/img/' . $avatar_file;
 ?>
 
 <main class="container">
@@ -110,6 +152,15 @@ $avatar_path = (!empty($avatar_file) && $avatar_file !== 'default_avatar.png') ?
                     <td><?php echo h($user['statut_chat']); ?></td>
                 </tr>
             </table>
+
+            <!-- Formulaire d'upload de photo de profil -->
+            <hr>
+            <h3>Changer ma photo de profil</h3>
+            <form action="profil.php" method="POST" enctype="multipart/form-data">
+                <label for="photo_profil">Sélectionnez une image (JPEG, PNG, WebP ou GIF) :</label>
+                <input type="file" name="photo_profil" id="photo_profil" accept="image/jpeg,image/png,image/webp,image/gif" required>
+                <button type="submit" class="primary">Télécharger</button>
+            </form>
         </article>
 
         <!-- Formulaire de modification du statut -->
