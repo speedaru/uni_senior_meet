@@ -100,84 +100,84 @@ $avatar_file = $user['avatar'] ?? 'default_avatar.png';
 $avatar_path = '../assets/img/' . $avatar_file;
 ?>
 
-<main class="container">
-    <h1>Mon Profil</h1>
+<main class="container" style="padding-top:0.5rem;">
+    <h1 style="margin-top:0; margin-bottom:0.5rem; font-size:1.5rem;">Mon Profil</h1>
 
     <?php if ($success_message): ?>
-        <article class="alert alert-success" role="alert">
+        <article class="alert alert-success" role="alert" style="padding:0.5rem; margin-bottom:0.5rem;">
             <?php echo h($success_message); ?>
         </article>
     <?php endif; ?>
 
     <?php if ($error_message): ?>
-        <article class="alert alert-danger" role="alert">
+        <article class="alert alert-danger" role="alert" style="padding:0.5rem; margin-bottom:0.5rem;">
             <?php echo h($error_message); ?>
         </article>
     <?php endif; ?>
 
     <div class="grid">
         <!-- Carte d'identité avec avatar -->
-        <article>
-            <header>
-                <h2>Mes informations</h2>
+        <article style="padding:0.75rem;">
+            <header style="padding:0.25rem 0;">
+                <h2 style="margin:0; font-size:1.2rem;">Mes informations</h2>
             </header>
             <div style="text-align: center;">
                 <img src="<?php echo h($avatar_path); ?>"
                      alt="Avatar de <?php echo h($user['pseudo']); ?>"
-                     style="max-width: 150px; border-radius: 50%; margin-bottom: 1rem;">
+                     style="max-width: 100px; border-radius: 50%; margin-bottom: 0.5rem;">
             </div>
-            <table>
+            <table style="font-size:0.9rem;">
                 <tr>
-                    <th>Nom</th>
-                    <td><?php echo h($user['nom']); ?></td>
+                    <th style="padding:0.15rem 0.5rem;">Nom</th>
+                    <td style="padding:0.15rem 0.5rem;"><?php echo h($user['nom']); ?></td>
                 </tr>
                 <tr>
-                    <th>Prénom</th>
-                    <td><?php echo h($user['prenom']); ?></td>
+                    <th style="padding:0.15rem 0.5rem;">Prénom</th>
+                    <td style="padding:0.15rem 0.5rem;"><?php echo h($user['prenom']); ?></td>
                 </tr>
                 <tr>
-                    <th>Pseudo</th>
-                    <td><?php echo h($user['pseudo']); ?></td>
+                    <th style="padding:0.15rem 0.5rem;">Pseudo</th>
+                    <td style="padding:0.15rem 0.5rem;"><?php echo h($user['pseudo']); ?></td>
                 </tr>
                 <tr>
-                    <th>Email</th>
-                    <td><?php echo h($user['email']); ?></td>
+                    <th style="padding:0.15rem 0.5rem;">Email</th>
+                    <td style="padding:0.15rem 0.5rem;"><?php echo h($user['email']); ?></td>
                 </tr>
                 <tr>
-                    <th>Téléphone</th>
-                    <td><?php echo h($user['num_tel']); ?></td>
+                    <th style="padding:0.15rem 0.5rem;">Téléphone</th>
+                    <td style="padding:0.15rem 0.5rem;"><?php echo h($user['num_tel']); ?></td>
                 </tr>
                 <tr>
-                    <th>Statut actuel</th>
-                    <td><?php echo h($user['statut_chat']); ?></td>
+                    <th style="padding:0.15rem 0.5rem;">Statut actuel</th>
+                    <td style="padding:0.15rem 0.5rem;"><?php echo h($user['statut_chat']); ?></td>
                 </tr>
             </table>
 
             <!-- Formulaire d'upload de photo de profil -->
-            <hr>
-            <h3>Changer ma photo de profil</h3>
-            <form action="profil.php" method="POST" enctype="multipart/form-data">
-                <label for="photo_profil">Sélectionnez une image (JPEG, PNG, WebP ou GIF) :</label>
-                <input type="file" name="photo_profil" id="photo_profil" accept="image/jpeg,image/png,image/webp,image/gif" required>
-                <button type="submit" class="primary">Télécharger</button>
+            <hr style="margin:0.5rem 0;">
+            <h3 style="margin:0 0 0.25rem 0; font-size:1rem;">Changer ma photo de profil</h3>
+            <form action="profil.php" method="POST" enctype="multipart/form-data" style="margin:0;">
+                <label for="photo_profil" style="font-size:0.9rem; margin-bottom:0.25rem;">Sélectionnez une image (JPEG, PNG, WebP ou GIF) :</label>
+                <input type="file" name="photo_profil" id="photo_profil" accept="image/jpeg,image/png,image/webp,image/gif" required style="font-size:0.9rem;">
+                <button type="submit" class="primary" style="margin-top:0.25rem; padding:0.25rem 0.75rem; font-size:0.9rem;">Télécharger</button>
             </form>
         </article>
 
         <!-- Formulaire de modification du statut -->
-        <article>
-            <header>
-                <h2>Modifier mon statut</h2>
+        <article style="padding:0.75rem;">
+            <header style="padding:0.25rem 0;">
+                <h2 style="margin:0; font-size:1.2rem;">Modifier mon statut</h2>
             </header>
-            <form action="profil.php" method="POST">
-                <label for="statut_chat">Choisissez votre statut :</label>
-                <select name="statut_chat" id="statut_chat" required>
+            <form action="profil.php" method="POST" style="margin:0;">
+                <label for="statut_chat" style="font-size:0.9rem; margin-bottom:0.25rem;">Choisissez votre statut :</label>
+                <select name="statut_chat" id="statut_chat" required style="font-size:0.9rem;">
                     <option value="">-- Sélectionnez --</option>
                     <option value="en ligne" <?php echo ($user['statut_chat'] === 'en ligne') ? 'selected' : ''; ?>>En ligne</option>
                     <option value="absent" <?php echo ($user['statut_chat'] === 'absent') ? 'selected' : ''; ?>>Absent</option>
                     <option value="ne pas déranger" <?php echo ($user['statut_chat'] === 'ne pas déranger') ? 'selected' : ''; ?>>Ne pas déranger</option>
                     <option value="hors ligne" <?php echo ($user['statut_chat'] === 'hors ligne') ? 'selected' : ''; ?>>Hors ligne</option>
                 </select>
-                <button type="submit" class="primary">Mettre à jour</button>
+                <button type="submit" class="primary" style="margin-top:0.25rem; padding:0.25rem 0.75rem; font-size:0.9rem;">Mettre à jour</button>
             </form>
         </article>
     </div>
