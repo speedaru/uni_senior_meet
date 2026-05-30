@@ -3,8 +3,7 @@
  * AJAX Polling incrémental avec verrouillage anti‑race‑condition
  * et détection des doublons par Set d'IDs.
  * Le contact actif est conservé dans l'URL (paramètre GET contact).
- * Affiche un menu trois points (⋮) pour chaque message.
- * Seul l'expéditeur peut supprimer son propre message via ce menu.
+ * Suppression synchronisée en temps réel via le paramètre displayed.
  */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -97,14 +96,29 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         isFetching = true;
 
-        const url = '../actions/get_messages.php?dest_id=' + activeContactId + '&last_id=' + lastMessageId;
+        // Ajouter le paramètre displayed avec les IDs déjà affichés
+        const displayedParam = Array.from(displayedMessageIds).join(',');
+        const url = '../actions/get_messages.php?dest_id=' + activeContactId + '&last_id=' + lastMessageId + '&displayed=' + encodeURIComponent(displayedParam);
 
         fetch(url)
             .then(function (response) {
                 if (!response.ok) throw new Error('Erreur réseau');
                 return response.json();
             })
-            .then(function (messages) {
+            .then(function (data) {
+                // Traiter les messages supprimés (synchronisation temps réel)
+                if (data.deleted && data.deleted.length > 0) {
+                    data.deleted.forEach(function (deletedId) {
+                        const msgDiv = document.querySelector('.message[data-msg-id="' + deletedId + '"]');
+                        if (msgDiv) {
+                            msgDiv.remove();
+                            displayedMessageIds.delete(parseInt(deletedId));
+                        }
+                    });
+                }
+
+                const messages = data.messages || [];
+
                 // Si c'est un premier chargement (lastMessageId === 0), on vide le conteneur
                 if (lastMessageId === 0) {
                     messagesContainer.innerHTML = '';
@@ -197,7 +211,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let deleteButtonHtml = '';
         if (isOwnMessage) {
             deleteButtonHtml = `
-                <button class="delete-msg-btn" data-id="${msg.id_message}" title="Supprimer" style="width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; background:#e74c3c; color:white; border:none; border-radius:4px; cursor:pointer; margin-left:0.5rem; font-size:1.1rem;">
+                <button type="button" class="delete-msg-btn" data-id="${msg.id_message}" title="Supprimer" style="width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; background:#e74c3c; color:white; border:none; border-radius:4px; cursor:pointer; margin-left:0.5rem; font-size:1.1rem;">
                     <i class="fas fa-trash-alt"></i>
                 </button>
             `;
@@ -236,14 +250,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const msgId = deleteBtn.getAttribute('data-id');
         if (!msgId) return;
 
-        if (!confirm('Voulez-vous vraiment supprimer ce message ?')) {
-            return;
-        }
-
         const formData = new FormData();
         formData.append('id_message', msgId);
 
-        fetch('../actions/supprimer_message.php', {
+        fetch('../actions/delete_message.php', {
             method: 'POST',
             body: formData
         })
@@ -273,7 +283,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ---------- Polling toutes les 2 secondes ----------
     setInterval(chargerMessages, 2000);
 
-    // Premier chargement (contact initial)
+    // Premier chargement (contact initial) 
     chargerMessages();
 
     // ---------- Envoi du formulaire (AJAX) ----------
