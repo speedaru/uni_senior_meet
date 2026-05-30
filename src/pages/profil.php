@@ -50,8 +50,12 @@ if (!$user) {
     exit;
 }
 
+// URL de l'avatar par défaut (Discord)
+$default_avatar_url = 'https://media.discordapp.net/attachments/1028708160682332260/1510317324329287832/default_pfp.png?ex=6a1c601e&is=6a1b0e9e&hm=d4e9acac754b3254a3d7c0589163cca961767e825404dca5c0a231c277e3a84b&=&format=webp&quality=lossless';
+
 // Chemin de l'avatar (par défaut si non défini)
-$avatar_path = '../assets/img/' . (!empty($user['avatar']) ? $user['avatar'] : 'default_avatar.png');
+$avatar_file = $user['avatar'] ?? 'default_avatar.png';
+$avatar_path = (!empty($avatar_file) && $avatar_file !== 'default_avatar.png') ? '../assets/img/' . $avatar_file : $default_avatar_url;
 ?>
 
 <main class="container">
