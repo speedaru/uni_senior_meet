@@ -1,0 +1,27 @@
+UTILISATEUR (id_user, nom, prenom, num_tel, pseudo, avatar, statut_chat, mdp_hash, role_user, date_derniere_connexion)
+
+Explications : Combine les informations d'authentification et de profil.
+
+Contraintes : pseudo UNIQUE. role_user est un ENUM ('senior', 'admin'). statut_chat est un ENUM ('en ligne', 'absent', 'ne pas déranger', 'hors ligne') pour répondre au Besoin 3. La date_derniere_connexion est vitale pour répondre au Besoin 4 (suppression des inactifs > 6 mois).
+
+EVENEMENT_PUBLIC (id_evenement, titre, description, date_heure_debut, type_evt)
+
+Explications : Gère le calendrier de la station.
+
+Contraintes : type_evt est un ENUM ('rencontre', 'chant', 'musique', 'danse', 'cartes', 'autre') pour répondre aux Besoins 1 et 2.
+
+PARTICIPER (#id_user, #id_evenement, date_inscription)
+
+Explications : Table d'association (N:M) qui relie les seniors aux évènements publics auxquels ils se sont inscrits.
+
+EVENEMENT_PRIVE (id_evt_prive, #id_user, titre, date_heure, type_evt_prive)
+
+Explications : Gère "mon propre agenda" (dates clés) du Besoin 1.
+
+Contraintes : type_evt_prive est un ENUM ('rdv', 'anniversaire', 'autre'). Il est strictement lié à un seul #id_user.
+
+MESSAGE_CHAT (id_message, #id_expediteur, #id_destinataire, contenu, date_envoi, type_message)
+
+Explications : Le cœur du Besoin 3.
+
+Contraintes : type_message est un ENUM ('standard', 'anniversaire', 'fetes'). Une contrainte CHECK (id_expediteur != id_destinataire) pour empêcher de s'envoyer un message à soi-même.
