@@ -2,6 +2,7 @@
 /**
  * API d'envoi de message (AJAX)
  * Reçoit une requête POST et insère le message dans la table message_chat.
+ * Si id_destinataire == 0, le message est public (Salon Général).
  */
 
 require_once __DIR__ . '/../includes/init.php';
@@ -31,8 +32,12 @@ if (empty($contenu)) {
     exit;
 }
 
-if ($id_destinataire <= 0 || $id_destinataire === $id_expediteur) {
-    echo json_encode(['success' => false, 'message' => 'Destinataire invalide.']);
+// Si id_destinataire == 0, on envoie un message public (NULL)
+$id_destinataire = ($id_destinataire === 0) ? null : $id_destinataire;
+
+// Vérifier que le destinataire n'est pas l'expéditeur (sauf pour le salon général)
+if ($id_destinataire !== null && $id_destinataire === $id_expediteur) {
+    echo json_encode(['success' => false, 'message' => 'Vous ne pouvez pas vous envoyer un message à vous-même.']);
     exit;
 }
 

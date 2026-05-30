@@ -2,7 +2,7 @@
 /**
  * API de lecture des messages du chat (AJAX Polling)
  * Retourne les 30 derniers messages au format JSON.
- * L'utilisateur connecté voit les messages qu'il a envoyés ou reçus.
+ * Paramètre GET dest_id : 0 pour le Salon Général, >0 pour une conversation privée.
  */
 
 require_once __DIR__ . '/../includes/init.php';
@@ -11,20 +11,36 @@ require_once __DIR__ . '/../includes/auth_functions.php';
 require_login('../pages/chat.php');
 
 $current_user = (int)$_SESSION['id_user'];
+$dest_id      = isset($_GET['dest_id']) ? (int)$_GET['dest_id'] : 0;
 
 try {
-    $stmt = $pdo->prepare('
-        SELECT m.id_message, m.contenu, m.date_envoi, m.type_message,
-               u.pseudo, u.avatar,
-               dest.pseudo AS destinataire_pseudo
-        FROM message_chat m
-        JOIN utilisateur u ON m.id_expediteur = u.id_user
-        JOIN utilisateur dest ON m.id_destinataire = dest.id_user
-        WHERE m.id_expediteur = :me OR m.id_destinataire = :me
-        ORDER BY m.date_envoi DESC
-        LIMIT 30
-    ');
-    $stmt->execute([':me' => $current_user]);
+    if ($dest_id === 0) {
+        // Salon Général : messages publics (id_destinataire IS NULL)
+        $stmt = $pdo->prepare('
+            SELECT m.id_message, m.contenu, m.date_envoi, m.type_message,
+                   u.pseudo, u.avatar
+            FROM message_chat m
+            JOIN utilisateur u ON m.id_expediteur = u.id_user
+            WHERE m.id_destinataire IS NULL
+            ORDER BY m.date_envoi DESC
+            LIMIT 30
+        ');
+        $stmt->execute();
+    } else {
+        // Conversation privée entre l'utilisateur connecté et le destinataire
+        $stmt = $pdo->prepare('
+            SELECT m.id_message, m.contenu, m.date_envoi, m.type_message,
+                   u.pseudo, u.avatar
+            FROM message_chat m
+            JOIN utilisateur u ON m.id_expediteur = u.id_user
+            WHERE (m.id_expediteur = :me AND m.id_destinataire = :dest)
+               OR (m.id_expediteur = :dest AND m.id_destinataire = :me)
+            ORDER BY m.date_envoi DESC
+            LIMIT 30
+        ');
+        $stmt->execute([':me' => $current_user, ':dest' => $dest_id]);
+    }
+
     $messages = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Inverser l'ordre pour avoir les plus anciens en premier
