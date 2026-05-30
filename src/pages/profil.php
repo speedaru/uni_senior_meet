@@ -101,7 +101,7 @@ $avatar_path = '../assets/img/' . $avatar_file;
 ?>
 
 <main class="container" style="padding-top:0.5rem;">
-    <h1 style="margin-top:0; margin-bottom:0.5rem; font-size:1.5rem;">Mon Profil</h1>
+    <h1 style="margin-top:0.25rem; margin-bottom:0.5rem; font-size:1.5rem;">Mon Profil</h1>
 
     <?php if ($success_message): ?>
         <article class="alert alert-success" role="alert" style="padding:0.5rem; margin-bottom:0.5rem;">
@@ -117,8 +117,8 @@ $avatar_path = '../assets/img/' . $avatar_file;
 
     <div class="grid">
         <!-- Carte d'identité avec avatar -->
-        <article style="padding:0.75rem;">
-            <header style="padding:0.25rem 0;">
+        <article style="padding:1rem;">
+            <header style="padding:0.25rem 0.5rem;">
                 <h2 style="margin:0; font-size:1.2rem;">Mes informations</h2>
             </header>
             <div style="text-align: center;">
@@ -164,8 +164,8 @@ $avatar_path = '../assets/img/' . $avatar_file;
         </article>
 
         <!-- Formulaire de modification du statut -->
-        <article style="padding:0.75rem;">
-            <header style="padding:0.25rem 0;">
+        <article style="padding:1rem;">
+            <header style="padding:0.25rem 0.5rem;">
                 <h2 style="margin:0; font-size:1.2rem;">Modifier mon statut</h2>
             </header>
             <form action="profil.php" method="POST" style="margin:0;">
