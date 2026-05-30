@@ -21,17 +21,17 @@ require_once 'init.php';
 
 <body>
 
-    <header class="container">
-        <nav>
+    <header class="container" style="padding-top:0.5rem; padding-bottom:0.5rem;">
+        <nav style="padding:0.25rem 0;">
             <ul>
-                <li><strong><a href="<?php echo $base_url; ?>index.php">Old Dating</a></strong></li>
+                <li><a href="<?php echo $base_url; ?>index.php" style="font-weight:bold;">Old Dating</a></li>
             </ul>
             <?php if (isset($_SESSION['id_user'])): ?>
             <ul>
                 <li><a href="<?php echo $base_url; ?>index.php">Accueil</a></li>
-                <li><a href="<?php echo $base_url; ?>pages/evenements.php">Calendrier des Rencontres</a></li>
-                <li><a href="<?php echo $base_url; ?>pages/agenda.php">Mon Agenda Privé</a></li>
-                <li><a href="<?php echo $base_url; ?>pages/chat.php">Chat Senior</a></li>
+                <li><a href="<?php echo $base_url; ?>pages/evenements.php">Calendrier</a></li>
+                <li><a href="<?php echo $base_url; ?>pages/agenda.php">Agenda</a></li>
+                <li><a href="<?php echo $base_url; ?>pages/chat.php">Chat</a></li>
             </ul>
             <?php endif; ?>
             <ul>
