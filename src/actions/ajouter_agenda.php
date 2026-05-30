@@ -2,6 +2,7 @@
 /**
  * Action : Ajouter un événement privé dans l'agenda
  * Reçoit une requête POST et redirige vers la page agenda avec un message.
+ * Si la requête est AJAX (X-Requested-With: XMLHttpRequest), retourne du JSON.
  */
 
 require_once __DIR__ . '/../includes/init.php';
@@ -9,7 +10,13 @@ require_once __DIR__ . '/../includes/auth_functions.php';
 
 require_login('../pages/agenda.php');
 
+$is_ajax = (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && $_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest');
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    if ($is_ajax) {
+        echo json_encode(['success' => false, 'message' => 'Méthode non autorisée.']);
+        exit;
+    }
     header('Location: ../pages/agenda.php?message=Méthode non autorisée&type=danger');
     exit;
 }
@@ -31,6 +38,10 @@ if (empty($titre)) {
 }
 
 if ($erreur !== null) {
+    if ($is_ajax) {
+        echo json_encode(['success' => false, 'message' => $erreur]);
+        exit;
+    }
     header('Location: ../pages/agenda.php?message=' . urlencode($erreur) . '&type=danger');
     exit;
 }
@@ -49,6 +60,11 @@ try {
     error_log('Erreur ajout agenda : ' . $e->getMessage());
     $message = 'Erreur technique lors de l\'ajout.';
     $type = 'danger';
+}
+
+if ($is_ajax) {
+    echo json_encode(['success' => ($type === 'success'), 'message' => $message]);
+    exit;
 }
 
 header('Location: ../pages/agenda.php?message=' . urlencode($message) . '&type=' . urlencode($type));
