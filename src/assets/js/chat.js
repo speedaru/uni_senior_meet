@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let deleteButtonHtml = '';
         if (isOwnMessage) {
             deleteButtonHtml = `
-                <button class="delete-msg-btn" data-id="${msg.id_message}" title="Supprimer" style="color:#e74c3c; font-size:1.2rem; padding:0 0.25rem; border:none; background:transparent; cursor:pointer; margin-left:0.5rem;">
+                <button class="delete-msg-btn" data-id="${msg.id_message}" title="Supprimer" style="width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center; background:#e74c3c; color:white; border:none; border-radius:4px; cursor:pointer; margin-left:0.5rem; font-size:1.1rem; filter:brightness(0) invert(1);">
                     🗑️
                 </button>
             `;
