@@ -4,6 +4,7 @@
  * Colonne gauche : liste des contacts (Salon Général + autres seniors)
  * Colonne droite : boîte de dialogue et formulaire d'envoi
  * AJAX Polling toutes les 2 secondes.
+ * Le JavaScript est externalisé dans assets/js/chat.js.
  */
 
 require_once __DIR__ . '/../includes/header.php';
@@ -21,6 +22,9 @@ $other_users = $stmt_users->fetchAll(PDO::FETCH_ASSOC);
 
 <section>
     <h1>Chat Senior</h1>
+
+    <!-- Élément caché pour passer l'ID utilisateur au JavaScript -->
+    <div id="chat-app-data" data-userid="<?php echo $current_user_id; ?>" style="display:none;"></div>
 
     <div class="grid" style="grid-template-columns: 30% 70%; gap: 1rem;">
         <!-- Colonne gauche : liste des contacts -->
@@ -78,203 +82,6 @@ $other_users = $stmt_users->fetchAll(PDO::FETCH_ASSOC);
     </div>
 </section>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const messagesContainer = document.getElementById('messages-container');
-    const chatBox           = document.getElementById('chat-box');
-    const chatForm          = document.getElementById('chat-form');
-    const messageInput      = document.getElementById('message-input');
-    const typeSelect        = document.getElementById('type-message-select');
-    const hiddenDest        = document.getElementById('id_destinataire');
-    const chatTitle         = document.getElementById('chat-title');
-    const contactButtons    = document.querySelectorAll('.contact-btn');
-
-    // Identifiant de l'utilisateur connecté (injecté par PHP)
-    const currentUserId = <?php echo $current_user_id; ?>;
-
-    // Contact actif (0 = Salon Général)
-    let activeContactId = 0;
-
-    // ID du dernier message connu (pour le polling incrémental)
-    let lastMessageId = 0;
-
-    // ---------- Gestion des contacts ----------
-    contactButtons.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            // Retirer la classe active de tous les boutons
-            contactButtons.forEach(function (b) { b.classList.remove('active'); });
-            this.classList.add('active');
-
-            const contactId = parseInt(this.getAttribute('data-id'));
-            activeContactId = contactId;
-
-            // Mettre à jour le titre
-            if (contactId === 0) {
-                chatTitle.textContent = 'Discussion : Salon Général';
-            } else {
-                // Récupérer le pseudo depuis le texte du bouton (après l'image)
-                const pseudo = this.textContent.trim();
-                chatTitle.textContent = 'Discussion avec ' + pseudo;
-            }
-
-            // Mettre à jour le champ caché
-            hiddenDest.value = contactId;
-
-            // Réinitialiser le compteur et vider le conteneur
-            lastMessageId = 0;
-            messagesContainer.innerHTML = '';
-
-            // Recharger immédiatement les messages
-            chargerMessages();
-        });
-    });
-
-    // ---------- Chargement des messages (AJAX Polling incrémental) ----------
-    function chargerMessages() {
-        const url = '../actions/get_messages.php?dest_id=' + activeContactId + '&last_id=' + lastMessageId;
-
-        fetch(url)
-            .then(function (response) {
-                if (!response.ok) throw new Error('Erreur réseau');
-                return response.json();
-            })
-            .then(function (messages) {
-                // Si c'est un premier chargement (lastMessageId === 0), on vide le conteneur
-                if (lastMessageId === 0) {
-                    messagesContainer.innerHTML = '';
-                }
-
-                if (messages.length === 0) {
-                    // Si le conteneur est vide, afficher un message d'attente
-                    if (messagesContainer.innerHTML === '') {
-                        messagesContainer.innerHTML = '<p style="text-align:center;">Aucun message pour le moment.</p>';
-                    }
-                    return;
-                }
-
-                // Supprimer le message "Aucun message" s'il existe
-                const emptyMsg = messagesContainer.querySelector('p');
-                if (emptyMsg && messagesContainer.children.length === 1) {
-                    emptyMsg.remove();
-                }
-
-                // Ajouter chaque nouveau message à la suite
-                messages.forEach(function (msg) {
-                    const html = buildMessageHtml(msg);
-                    messagesContainer.insertAdjacentHTML('beforeend', html);
-                });
-
-                // Mettre à jour l'ID du dernier message connu
-                const lastMsg = messages[messages.length - 1];
-                lastMessageId = parseInt(lastMsg.id_message);
-
-                // Défiler vers le bas uniquement si de nouveaux messages ont été ajoutés
-                chatBox.scrollTop = chatBox.scrollHeight;
-            })
-            .catch(function (err) {
-                console.error('Erreur chargement messages:', err);
-            });
-    }
-
-    // ---------- Construction HTML d'un message ----------
-    function buildMessageHtml(msg) {
-        // Style festif selon le type de message
-        let extraStyle = '';
-        let prefixEmoji = '';
-        if (msg.type_message === 'anniversaire') {
-            extraStyle = 'background: rgba(255, 193, 7, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
-            prefixEmoji = '🎂 ';
-        } else if (msg.type_message === 'fetes') {
-            extraStyle = 'background: rgba(40, 167, 69, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
-            prefixEmoji = '🎉 ';
-        } else {
-            extraStyle = 'padding: 0.5rem; margin-bottom: 0.5rem;';
-        }
-
-        const pseudo = escapeHtml(msg.pseudo);
-        const avatar = msg.avatar ? escapeHtml(msg.avatar) : 'default_avatar.png';
-        const avatarUrl = '../assets/img/' + avatar;
-
-        const dateObj = new Date(msg.date_envoi);
-        const dateStr = dateObj.toLocaleString('fr-FR', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-
-        const contenu = escapeHtml(msg.contenu);
-
-        let displayPseudo = pseudo;
-        if (parseInt(msg.id_expediteur) === currentUserId) {
-            displayPseudo = 'Vous';
-        }
-
-        return `
-            <div class="message" style="${extraStyle}">
-                <div style="display:flex;align-items:center;gap:0.5rem;">
-                    <img src="${avatarUrl}" alt="Avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
-                    <strong>${displayPseudo}</strong>
-                    <small>${dateStr}</small>
-                </div>
-                <div style="margin-top:0.25rem;">
-                    ${prefixEmoji}${contenu}
-                </div>
-            </div>
-        `;
-    }
-
-    // ---------- Utilitaire d'échappement HTML ----------
-    function escapeHtml(str) {
-        const div = document.createElement('div');
-        div.appendChild(document.createTextNode(str));
-        return div.innerHTML;
-    }
-
-    // ---------- Polling toutes les 2 secondes ----------
-    setInterval(chargerMessages, 2000);
-
-    // Premier chargement (Salon Général)
-    chargerMessages();
-
-    // ---------- Envoi du formulaire (AJAX) ----------
-    chatForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-
-        const contenu = messageInput.value.trim();
-        if (contenu === '') return;
-
-        const typeMessage = typeSelect.value;
-        const idDest = hiddenDest.value; // déjà mis à jour par le clic
-
-        const formData = new FormData();
-        formData.append('contenu', contenu);
-        formData.append('type_message', typeMessage);
-        formData.append('id_destinataire', idDest);
-
-        fetch('../actions/send_message.php', {
-            method: 'POST',
-            body: formData
-        })
-        .then(function (response) {
-            if (!response.ok) throw new Error('Erreur réseau');
-            return response.json();
-        })
-        .then(function (data) {
-            if (data.success) {
-                messageInput.value = '';
-                chargerMessages(); // rechargement immédiat
-            } else {
-                alert(data.message || 'Erreur lors de l\'envoi.');
-            }
-        })
-        .catch(function (err) {
-            console.error('Erreur envoi message:', err);
-            alert('Erreur de connexion.');
-        });
-    });
-});
-</script>
+<script src="../assets/js/chat.js"></script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

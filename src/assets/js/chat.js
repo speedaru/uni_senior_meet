@@ -1,0 +1,226 @@
+/**
+ * Script de gestion du chat senior (Split‑Screen)
+ * AJAX Polling incrémental avec verrouillage anti‑race‑condition
+ * et détection des doublons par Set d'IDs.
+ */
+
+document.addEventListener('DOMContentLoaded', function () {
+    // Récupération des éléments DOM
+    const messagesContainer = document.getElementById('messages-container');
+    const chatBox           = document.getElementById('chat-box');
+    const chatForm          = document.getElementById('chat-form');
+    const messageInput      = document.getElementById('message-input');
+    const typeSelect        = document.getElementById('type-message-select');
+    const hiddenDest        = document.getElementById('id_destinataire');
+    const chatTitle         = document.getElementById('chat-title');
+    const contactButtons    = document.querySelectorAll('.contact-btn');
+
+    // Récupération de l'ID utilisateur depuis l'attribut data
+    const chatAppData = document.getElementById('chat-app-data');
+    const currentUserId = parseInt(chatAppData.getAttribute('data-userid'));
+
+    // Variables d'état
+    let activeContactId = 0;          // 0 = Salon Général
+    let lastMessageId = 0;            // ID du dernier message connu
+    let isFetching = false;           // Verrou pour éviter les appels simultanés
+    const displayedMessageIds = new Set(); // IDs déjà affichés
+
+    // ---------- Gestion des contacts ----------
+    contactButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            // Retirer la classe active de tous les boutons
+            contactButtons.forEach(function (b) { b.classList.remove('active'); });
+            this.classList.add('active');
+
+            const contactId = parseInt(this.getAttribute('data-id'));
+            activeContactId = contactId;
+
+            // Mettre à jour le titre
+            if (contactId === 0) {
+                chatTitle.textContent = 'Discussion : Salon Général';
+            } else {
+                // Récupérer le pseudo depuis le texte du bouton (après l'image)
+                const pseudo = this.textContent.trim();
+                chatTitle.textContent = 'Discussion avec ' + pseudo;
+            }
+
+            // Mettre à jour le champ caché
+            hiddenDest.value = contactId;
+
+            // Réinitialiser complètement l'état pour le nouveau contact
+            lastMessageId = 0;
+            displayedMessageIds.clear();
+            messagesContainer.innerHTML = '';
+
+            // Recharger immédiatement les messages
+            chargerMessages();
+        });
+    });
+
+    // ---------- Chargement des messages (AJAX Polling incrémental) ----------
+    function chargerMessages() {
+        // Verrouillage anti‑race‑condition
+        if (isFetching) {
+            return;
+        }
+        isFetching = true;
+
+        const url = '../actions/get_messages.php?dest_id=' + activeContactId + '&last_id=' + lastMessageId;
+
+        fetch(url)
+            .then(function (response) {
+                if (!response.ok) throw new Error('Erreur réseau');
+                return response.json();
+            })
+            .then(function (messages) {
+                // Si c'est un premier chargement (lastMessageId === 0), on vide le conteneur
+                if (lastMessageId === 0) {
+                    messagesContainer.innerHTML = '';
+                }
+
+                if (messages.length === 0) {
+                    // Si le conteneur est vide, afficher un message d'attente
+                    if (messagesContainer.innerHTML === '') {
+                        messagesContainer.innerHTML = '<p style="text-align:center;">Aucun message pour le moment.</p>';
+                    }
+                    return;
+                }
+
+                // Supprimer le message "Aucun message" s'il existe
+                const emptyMsg = messagesContainer.querySelector('p');
+                if (emptyMsg && messagesContainer.children.length === 1) {
+                    emptyMsg.remove();
+                }
+
+                // Parcourir les messages reçus
+                messages.forEach(function (msg) {
+                    const msgId = parseInt(msg.id_message);
+
+                    // Ignorer les messages déjà affichés (anti‑doublon absolu)
+                    if (displayedMessageIds.has(msgId)) {
+                        return;
+                    }
+
+                    // Ajouter le message au DOM
+                    const html = buildMessageHtml(msg);
+                    messagesContainer.insertAdjacentHTML('beforeend', html);
+
+                    // Enregistrer l'ID dans le Set
+                    displayedMessageIds.add(msgId);
+
+                    // Mettre à jour lastMessageId avec le dernier ID traité
+                    if (msgId > lastMessageId) {
+                        lastMessageId = msgId;
+                    }
+                });
+
+                // Défiler vers le bas uniquement si de nouveaux messages ont été ajoutés
+                chatBox.scrollTop = chatBox.scrollHeight;
+            })
+            .catch(function (err) {
+                console.error('Erreur chargement messages:', err);
+            })
+            .finally(function () {
+                isFetching = false; // Libérer le verrou
+            });
+    }
+
+    // ---------- Construction HTML d'un message ----------
+    function buildMessageHtml(msg) {
+        // Style festif selon le type de message
+        let extraStyle = '';
+        let prefixEmoji = '';
+        if (msg.type_message === 'anniversaire') {
+            extraStyle = 'background: rgba(255, 193, 7, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
+            prefixEmoji = '🎂 ';
+        } else if (msg.type_message === 'fetes') {
+            extraStyle = 'background: rgba(40, 167, 69, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
+            prefixEmoji = '🎉 ';
+        } else {
+            extraStyle = 'padding: 0.5rem; margin-bottom: 0.5rem;';
+        }
+
+        const pseudo = escapeHtml(msg.pseudo);
+        const avatar = msg.avatar ? escapeHtml(msg.avatar) : 'default_avatar.png';
+        const avatarUrl = '../assets/img/' + avatar;
+
+        const dateObj = new Date(msg.date_envoi);
+        const dateStr = dateObj.toLocaleString('fr-FR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+
+        const contenu = escapeHtml(msg.contenu);
+
+        let displayPseudo = pseudo;
+        if (parseInt(msg.id_expediteur) === currentUserId) {
+            displayPseudo = 'Vous';
+        }
+
+        return `
+            <div class="message" style="${extraStyle}">
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <img src="${avatarUrl}" alt="Avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+                    <strong>${displayPseudo}</strong>
+                    <small>${dateStr}</small>
+                </div>
+                <div style="margin-top:0.25rem;">
+                    ${prefixEmoji}${contenu}
+                </div>
+            </div>
+        `;
+    }
+
+    // ---------- Utilitaire d'échappement HTML ----------
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+    }
+
+    // ---------- Polling toutes les 2 secondes ----------
+    setInterval(chargerMessages, 2000);
+
+    // Premier chargement (Salon Général)
+    chargerMessages();
+
+    // ---------- Envoi du formulaire (AJAX) ----------
+    chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const contenu = messageInput.value.trim();
+        if (contenu === '') return;
+
+        const typeMessage = typeSelect.value;
+        const idDest = hiddenDest.value; // déjà mis à jour par le clic
+
+        const formData = new FormData();
+        formData.append('contenu', contenu);
+        formData.append('type_message', typeMessage);
+        formData.append('id_destinataire', idDest);
+
+        fetch('../actions/send_message.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(function (response) {
+            if (!response.ok) throw new Error('Erreur réseau');
+            return response.json();
+        })
+        .then(function (data) {
+            if (data.success) {
+                messageInput.value = '';
+                chargerMessages(); // rechargement immédiat
+            } else {
+                alert(data.message || 'Erreur lors de l\'envoi.');
+            }
+        })
+        .catch(function (err) {
+            console.error('Erreur envoi message:', err);
+            alert('Erreur de connexion.');
+        });
+    });
+});

@@ -4,6 +4,7 @@
  * Retourne les 30 derniers messages au format JSON.
  * Paramètres GET : dest_id (0 pour Salon Général, >0 pour privé) et last_id (ID du dernier message connu).
  * Les messages sont triés par date croissante et filtrés par id > last_id.
+ * Utilise bindValue avec PDO::PARAM_INT pour éviter les bugs de type.
  */
 
 require_once __DIR__ . '/../includes/init.php';
@@ -28,7 +29,8 @@ try {
             ORDER BY m.date_envoi ASC
             LIMIT 30
         ');
-        $stmt->execute([':last_id' => $last_id]);
+        $stmt->bindValue(':last_id', $last_id, PDO::PARAM_INT);
+        $stmt->execute();
     } else {
         // Conversation privée entre l'utilisateur connecté et le destinataire
         $stmt = $pdo->prepare('
@@ -42,7 +44,10 @@ try {
             ORDER BY m.date_envoi ASC
             LIMIT 30
         ');
-        $stmt->execute([':me' => $current_user, ':dest' => $dest_id, ':last_id' => $last_id]);
+        $stmt->bindValue(':me', $current_user, PDO::PARAM_INT);
+        $stmt->bindValue(':dest', $dest_id, PDO::PARAM_INT);
+        $stmt->bindValue(':last_id', $last_id, PDO::PARAM_INT);
+        $stmt->execute();
     }
 
     $messages = $stmt->fetchAll(PDO::FETCH_ASSOC);
