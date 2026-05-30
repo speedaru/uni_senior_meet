@@ -67,6 +67,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // Recharger immédiatement les messages
             chargerMessages();
+
+            // Forcer le défilement vers le bas pour une nouvelle conversation
+            chatBox.scrollTop = chatBox.scrollHeight;
         });
     });
 
@@ -88,6 +91,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     initContact();
 
+    // ---------- Vérifier si l'utilisateur est en bas de la boîte de chat ----------
+    function isScrolledToBottom() {
+        const threshold = 50; // pixels de tolérance
+        return (chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight) < threshold;
+    }
+
     // ---------- Chargement des messages (AJAX Polling incrémental) ----------
     function chargerMessages() {
         // Verrouillage anti‑race‑condition
@@ -99,6 +108,9 @@ document.addEventListener('DOMContentLoaded', function () {
         // Ajouter le paramètre displayed avec les IDs déjà affichés
         const displayedParam = Array.from(displayedMessageIds).join(',');
         const url = '../actions/get_messages.php?dest_id=' + activeContactId + '&last_id=' + lastMessageId + '&displayed=' + encodeURIComponent(displayedParam);
+
+        // Mémoriser si l'utilisateur était en bas avant la requête
+        const wasAtBottom = isScrolledToBottom();
 
         fetch(url)
             .then(function (response) {
@@ -160,8 +172,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 });
 
-                // Défiler vers le bas uniquement si de nouveaux messages ont été ajoutés
-                chatBox.scrollTop = chatBox.scrollHeight;
+                // Défiler vers le bas uniquement si l'utilisateur était déjà en bas
+                if (wasAtBottom) {
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                }
             })
             .catch(function (err) {
                 console.error('Erreur chargement messages:', err);
