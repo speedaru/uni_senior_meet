@@ -2,6 +2,7 @@
  * Script de gestion du chat senior (Split‑Screen)
  * AJAX Polling incrémental avec verrouillage anti‑race‑condition
  * et détection des doublons par Set d'IDs.
+ * Le contact actif est conservé dans l'URL (paramètre GET contact).
  */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -15,15 +16,23 @@ document.addEventListener('DOMContentLoaded', function () {
     const chatTitle         = document.getElementById('chat-title');
     const contactButtons    = document.querySelectorAll('.contact-btn');
 
-    // Récupération de l'ID utilisateur depuis l'attribut data
+    // Récupération des données depuis l'attribut data
     const chatAppData = document.getElementById('chat-app-data');
     const currentUserId = parseInt(chatAppData.getAttribute('data-userid'));
+    const initialContactId = parseInt(chatAppData.getAttribute('data-contactid'));
 
     // Variables d'état
-    let activeContactId = 0;          // 0 = Salon Général
+    let activeContactId = initialContactId; // 0 = Salon Général
     let lastMessageId = 0;            // ID du dernier message connu
     let isFetching = false;           // Verrou pour éviter les appels simultanés
     const displayedMessageIds = new Set(); // IDs déjà affichés
+
+    // ---------- Mise à jour de l'URL (sans rechargement) ----------
+    function updateUrl(contactId) {
+        const url = new URL(window.location);
+        url.searchParams.set('contact', contactId);
+        window.history.replaceState({}, '', url);
+    }
 
     // ---------- Gestion des contacts ----------
     contactButtons.forEach(function (btn) {
@@ -47,6 +56,9 @@ document.addEventListener('DOMContentLoaded', function () {
             // Mettre à jour le champ caché
             hiddenDest.value = contactId;
 
+            // Mettre à jour l'URL
+            updateUrl(contactId);
+
             // Réinitialiser complètement l'état pour le nouveau contact
             lastMessageId = 0;
             displayedMessageIds.clear();
@@ -56,6 +68,24 @@ document.addEventListener('DOMContentLoaded', function () {
             chargerMessages();
         });
     });
+
+    // ---------- Initialisation du titre et du champ caché selon le contact initial ----------
+    function initContact() {
+        if (initialContactId === 0) {
+            chatTitle.textContent = 'Discussion : Salon Général';
+        } else {
+            // Trouver le bouton correspondant pour récupérer le pseudo
+            const btn = document.querySelector('.contact-btn[data-id="' + initialContactId + '"]');
+            if (btn) {
+                const pseudo = btn.textContent.trim();
+                chatTitle.textContent = 'Discussion avec ' + pseudo;
+            } else {
+                chatTitle.textContent = 'Discussion : Salon Général';
+            }
+        }
+        hiddenDest.value = initialContactId;
+    }
+    initContact();
 
     // ---------- Chargement des messages (AJAX Polling incrémental) ----------
     function chargerMessages() {
@@ -184,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ---------- Polling toutes les 2 secondes ----------
     setInterval(chargerMessages, 2000);
 
-    // Premier chargement (Salon Général)
+    // Premier chargement (contact initial)
     chargerMessages();
 
     // ---------- Envoi du formulaire (AJAX) ----------

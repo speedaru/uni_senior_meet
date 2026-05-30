@@ -5,6 +5,7 @@
  * Colonne droite : boîte de dialogue et formulaire d'envoi
  * AJAX Polling toutes les 2 secondes.
  * Le JavaScript est externalisé dans assets/js/chat.js.
+ * Le contact actif est conservé dans l'URL (paramètre GET contact).
  */
 
 require_once __DIR__ . '/../includes/header.php';
@@ -18,13 +19,16 @@ $current_user_id = (int)$_SESSION['id_user'];
 $stmt_users = $pdo->prepare('SELECT id_user, pseudo, avatar FROM utilisateur WHERE id_user != :current_user ORDER BY pseudo ASC');
 $stmt_users->execute([':current_user' => $current_user_id]);
 $other_users = $stmt_users->fetchAll(PDO::FETCH_ASSOC);
+
+// Contact initial depuis l'URL (par défaut 0 = Salon Général)
+$initial_contact = isset($_GET['contact']) ? (int)$_GET['contact'] : 0;
 ?>
 
 <section>
     <h1>Chat Senior</h1>
 
-    <!-- Élément caché pour passer l'ID utilisateur au JavaScript -->
-    <div id="chat-app-data" data-userid="<?php echo $current_user_id; ?>" style="display:none;"></div>
+    <!-- Élément caché pour passer l'ID utilisateur et le contact initial au JavaScript -->
+    <div id="chat-app-data" data-userid="<?php echo $current_user_id; ?>" data-contactid="<?php echo $initial_contact; ?>" style="display:none;"></div>
 
     <div class="grid" style="grid-template-columns: 30% 70%; gap: 1rem;">
         <!-- Colonne gauche : liste des contacts -->
@@ -33,13 +37,13 @@ $other_users = $stmt_users->fetchAll(PDO::FETCH_ASSOC);
             <ul style="list-style: none; padding: 0;">
                 <!-- Salon Général (toujours en premier) -->
                 <li>
-                    <button class="contact-btn active" data-id="0" style="width:100%; text-align:left; margin-bottom:0.25rem;">
+                    <button class="contact-btn <?php echo ($initial_contact === 0) ? 'active' : ''; ?>" data-id="0" style="width:100%; text-align:left; margin-bottom:0.25rem;">
                         💬 Salon Général
                     </button>
                 </li>
                 <?php foreach ($other_users as $u): ?>
                 <li>
-                    <button class="contact-btn" data-id="<?php echo (int)$u['id_user']; ?>" style="width:100%; text-align:left; margin-bottom:0.25rem;">
+                    <button class="contact-btn <?php echo ((int)$u['id_user'] === $initial_contact) ? 'active' : ''; ?>" data-id="<?php echo (int)$u['id_user']; ?>" style="width:100%; text-align:left; margin-bottom:0.25rem;">
                         <img src="../assets/img/<?php echo h($u['avatar'] ?? 'default_avatar.png'); ?>" alt="Avatar" style="width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:0.5rem;">
                         <?php echo h($u['pseudo']); ?>
                     </button>
@@ -73,7 +77,7 @@ $other_users = $stmt_users->fetchAll(PDO::FETCH_ASSOC);
                         </select>
                     </div>
                     <div>
-                        <input type="hidden" id="id_destinataire" name="id_destinataire" value="0">
+                        <input type="hidden" id="id_destinataire" name="id_destinataire" value="<?php echo $initial_contact; ?>">
                         <button type="submit">Envoyer</button>
                     </div>
                 </div>
