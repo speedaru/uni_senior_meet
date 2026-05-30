@@ -2,7 +2,8 @@
 /**
  * API de lecture des messages du chat (AJAX Polling)
  * Retourne les 30 derniers messages au format JSON.
- * Paramètre GET dest_id : 0 pour le Salon Général, >0 pour une conversation privée.
+ * Paramètres GET : dest_id (0 pour Salon Général, >0 pour privé) et last_id (ID du dernier message connu).
+ * Les messages sont triés par date croissante et filtrés par id > last_id.
  */
 
 require_once __DIR__ . '/../includes/init.php';
@@ -12,6 +13,7 @@ require_login('../pages/chat.php');
 
 $current_user = (int)$_SESSION['id_user'];
 $dest_id      = isset($_GET['dest_id']) ? (int)$_GET['dest_id'] : 0;
+$last_id      = isset($_GET['last_id']) ? (int)$_GET['last_id'] : 0;
 
 try {
     if ($dest_id === 0) {
@@ -22,10 +24,11 @@ try {
             FROM message_chat m
             JOIN utilisateur u ON m.id_expediteur = u.id_user
             WHERE m.id_destinataire IS NULL
-            ORDER BY m.date_envoi DESC
+              AND m.id_message > :last_id
+            ORDER BY m.date_envoi ASC
             LIMIT 30
         ');
-        $stmt->execute();
+        $stmt->execute([':last_id' => $last_id]);
     } else {
         // Conversation privée entre l'utilisateur connecté et le destinataire
         $stmt = $pdo->prepare('
@@ -35,16 +38,14 @@ try {
             JOIN utilisateur u ON m.id_expediteur = u.id_user
             WHERE (m.id_expediteur = :me AND m.id_destinataire = :dest)
                OR (m.id_expediteur = :dest AND m.id_destinataire = :me)
-            ORDER BY m.date_envoi DESC
+              AND m.id_message > :last_id
+            ORDER BY m.date_envoi ASC
             LIMIT 30
         ');
-        $stmt->execute([':me' => $current_user, ':dest' => $dest_id]);
+        $stmt->execute([':me' => $current_user, ':dest' => $dest_id, ':last_id' => $last_id]);
     }
 
     $messages = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    // Inverser l'ordre pour avoir les plus anciens en premier
-    $messages = array_reverse($messages);
 
     echo json_encode($messages);
 } catch (PDOException $e) {

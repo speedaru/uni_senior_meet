@@ -95,6 +95,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // Contact actif (0 = Salon Général)
     let activeContactId = 0;
 
+    // ID du dernier message connu (pour le polling incrémental)
+    let lastMessageId = 0;
+
     // ---------- Gestion des contacts ----------
     contactButtons.forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -117,14 +120,18 @@ document.addEventListener('DOMContentLoaded', function () {
             // Mettre à jour le champ caché
             hiddenDest.value = contactId;
 
+            // Réinitialiser le compteur et vider le conteneur
+            lastMessageId = 0;
+            messagesContainer.innerHTML = '';
+
             // Recharger immédiatement les messages
             chargerMessages();
         });
     });
 
-    // ---------- Chargement des messages (AJAX Polling) ----------
+    // ---------- Chargement des messages (AJAX Polling incrémental) ----------
     function chargerMessages() {
-        const url = '../actions/get_messages.php?dest_id=' + activeContactId;
+        const url = '../actions/get_messages.php?dest_id=' + activeContactId + '&last_id=' + lastMessageId;
 
         fetch(url)
             .then(function (response) {
@@ -132,74 +139,90 @@ document.addEventListener('DOMContentLoaded', function () {
                 return response.json();
             })
             .then(function (messages) {
-                messagesContainer.innerHTML = '';
+                // Si c'est un premier chargement (lastMessageId === 0), on vide le conteneur
+                if (lastMessageId === 0) {
+                    messagesContainer.innerHTML = '';
+                }
 
                 if (messages.length === 0) {
-                    messagesContainer.innerHTML = '<p style="text-align:center;">Aucun message pour le moment.</p>';
+                    // Si le conteneur est vide, afficher un message d'attente
+                    if (messagesContainer.innerHTML === '') {
+                        messagesContainer.innerHTML = '<p style="text-align:center;">Aucun message pour le moment.</p>';
+                    }
                     return;
                 }
 
+                // Supprimer le message "Aucun message" s'il existe
+                const emptyMsg = messagesContainer.querySelector('p');
+                if (emptyMsg && messagesContainer.children.length === 1) {
+                    emptyMsg.remove();
+                }
+
+                // Ajouter chaque nouveau message à la suite
                 messages.forEach(function (msg) {
-                    const messageDiv = document.createElement('div');
-                    messageDiv.className = 'message';
-
-                    // Style festif selon le type de message
-                    let extraStyle = '';
-                    let prefixEmoji = '';
-                    if (msg.type_message === 'anniversaire') {
-                        extraStyle = 'background: rgba(255, 193, 7, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
-                        prefixEmoji = '🎂 ';
-                    } else if (msg.type_message === 'fetes') {
-                        extraStyle = 'background: rgba(40, 167, 69, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
-                        prefixEmoji = '🎉 ';
-                    } else {
-                        extraStyle = 'padding: 0.5rem; margin-bottom: 0.5rem;';
-                    }
-                    messageDiv.style.cssText = extraStyle;
-
-                    // Pseudo et avatar
-                    const pseudo = escapeHtml(msg.pseudo);
-                    const avatar = msg.avatar ? escapeHtml(msg.avatar) : 'default_avatar.png';
-                    const avatarUrl = '../assets/img/' + avatar;
-
-                    // Date formatée
-                    const dateObj = new Date(msg.date_envoi);
-                    const dateStr = dateObj.toLocaleString('fr-FR', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                    });
-
-                    const contenu = escapeHtml(msg.contenu);
-
-                    // Affichage du pseudo : si c'est l'utilisateur connecté, on affiche "Vous"
-                    let displayPseudo = pseudo;
-                    if (parseInt(msg.id_expediteur) === currentUserId) {
-                        displayPseudo = 'Vous';
-                    }
-
-                    messageDiv.innerHTML = `
-                        <div style="display:flex;align-items:center;gap:0.5rem;">
-                            <img src="${avatarUrl}" alt="Avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
-                            <strong>${displayPseudo}</strong>
-                            <small>${dateStr}</small>
-                        </div>
-                        <div style="margin-top:0.25rem;">
-                            ${prefixEmoji}${contenu}
-                        </div>
-                    `;
-
-                    messagesContainer.appendChild(messageDiv);
+                    const html = buildMessageHtml(msg);
+                    messagesContainer.insertAdjacentHTML('beforeend', html);
                 });
 
-                // Défiler vers le bas
+                // Mettre à jour l'ID du dernier message connu
+                const lastMsg = messages[messages.length - 1];
+                lastMessageId = parseInt(lastMsg.id_message);
+
+                // Défiler vers le bas uniquement si de nouveaux messages ont été ajoutés
                 chatBox.scrollTop = chatBox.scrollHeight;
             })
             .catch(function (err) {
                 console.error('Erreur chargement messages:', err);
             });
+    }
+
+    // ---------- Construction HTML d'un message ----------
+    function buildMessageHtml(msg) {
+        // Style festif selon le type de message
+        let extraStyle = '';
+        let prefixEmoji = '';
+        if (msg.type_message === 'anniversaire') {
+            extraStyle = 'background: rgba(255, 193, 7, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
+            prefixEmoji = '🎂 ';
+        } else if (msg.type_message === 'fetes') {
+            extraStyle = 'background: rgba(40, 167, 69, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
+            prefixEmoji = '🎉 ';
+        } else {
+            extraStyle = 'padding: 0.5rem; margin-bottom: 0.5rem;';
+        }
+
+        const pseudo = escapeHtml(msg.pseudo);
+        const avatar = msg.avatar ? escapeHtml(msg.avatar) : 'default_avatar.png';
+        const avatarUrl = '../assets/img/' + avatar;
+
+        const dateObj = new Date(msg.date_envoi);
+        const dateStr = dateObj.toLocaleString('fr-FR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+
+        const contenu = escapeHtml(msg.contenu);
+
+        let displayPseudo = pseudo;
+        if (parseInt(msg.id_expediteur) === currentUserId) {
+            displayPseudo = 'Vous';
+        }
+
+        return `
+            <div class="message" style="${extraStyle}">
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <img src="${avatarUrl}" alt="Avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+                    <strong>${displayPseudo}</strong>
+                    <small>${dateStr}</small>
+                </div>
+                <div style="margin-top:0.25rem;">
+                    ${prefixEmoji}${contenu}
+                </div>
+            </div>
+        `;
     }
 
     // ---------- Utilitaire d'échappement HTML ----------
