@@ -12,24 +12,25 @@ $url = sanitize_redirect_url($url);
 $err = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $u = trim($_POST['username'] ?? '');
-    $p = $_POST['password'] ?? '';
+    $email = trim($_POST['email'] ?? '');
+    $p     = $_POST['password'] ?? '';
 
-    if (empty($u) || empty($p)) {
+    if (empty($email) || empty($p)) {
         $err = "Veuillez remplir tous les champs.";
     } else {
         try {
-            $stmt = $pdo->prepare("SELECT id_user, id_client, username, mdp_hash, role FROM compte_utilisateur WHERE username = ?");
-            $stmt->execute([$u]);
+            // On cherche l'utilisateur par son email (colonne email de la table utilisateur)
+            $stmt = $pdo->prepare("SELECT id_user, email, pseudo, mdp_hash, role_user FROM utilisateur WHERE email = ?");
+            $stmt->execute([$email]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($user && password_verify($p, $user['mdp_hash'])) {
                 session_regenerate_id();
 
                 $_SESSION['id_user'] = $user['id_user'];
-                $_SESSION['id_client'] = $user['id_client'];
-                $_SESSION['username'] = $user['username'];
-                $_SESSION['role'] = $user['role'];
+                $_SESSION['email']   = $user['email'];
+                $_SESSION['pseudo']  = $user['pseudo'];
+                $_SESSION['role']    = $user['role_user'];
 
                 header("Location: " . $url);
                 exit();
@@ -49,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="boite-login">
         <center>
             <h2>Connexion</h2>
-            <p>Accédez à votre espace Zarza-Ski</p>
+            <p>Accédez à votre espace Old Dating</p>
         </center>
 
         <?php if ($err): ?>
@@ -62,8 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <input type="hidden" name="redirect" value="<?php echo htmlspecialchars($url); ?>">
 
             <p>
-                <label for="username"><b>Nom d'utilisateur :</b></label><br>
-                <input type="text" name="username" id="username" placeholder="Votre pseudo" value="<?php echo isset($_POST['username']) ? htmlspecialchars($_POST['username']) : ''; ?>" required>
+                <label for="email"><b>Adresse email :</b></label><br>
+                <input type="email" name="email" id="email" placeholder="Votre email" value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>" required>
             </p>
 
             <p>
@@ -80,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <center>
             <p>Pas encore de compte ?</p>
-            <a href="register.php"><b>Créer un compte station</b></a>
+            <a href="register.php"><b>Créer un compte</b></a>
         </center>
     </div>
 
