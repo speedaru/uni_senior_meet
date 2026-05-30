@@ -9,7 +9,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // connexion pdo
-require_once 'db.php';
+require_once 'db_local.php';
 
 require_once 'auth_functions.php';
 require_once 'functions.php';
