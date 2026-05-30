@@ -20,7 +20,7 @@ try {
     if ($dest_id === 0) {
         // Salon Général : messages publics (id_destinataire IS NULL)
         $stmt = $pdo->prepare('
-            SELECT m.id_message, m.contenu, m.date_envoi, m.type_message,
+            SELECT m.id_message, m.id_expediteur, m.contenu, m.date_envoi, m.type_message,
                    u.pseudo, u.avatar
             FROM message_chat m
             JOIN utilisateur u ON m.id_expediteur = u.id_user
@@ -34,7 +34,7 @@ try {
     } else {
         // Conversation privée entre l'utilisateur connecté et le destinataire
         $stmt = $pdo->prepare('
-            SELECT m.id_message, m.contenu, m.date_envoi, m.type_message,
+            SELECT m.id_message, m.id_expediteur, m.contenu, m.date_envoi, m.type_message,
                    u.pseudo, u.avatar
             FROM message_chat m
             JOIN utilisateur u ON m.id_expediteur = u.id_user

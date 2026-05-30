@@ -193,15 +193,15 @@ document.addEventListener('DOMContentLoaded', function () {
             displayPseudo = 'Vous';
         }
 
-        // Menu trois points (visible pour tout le monde)
-        const menuHtml = `
-            <div style="position:relative; display:inline-block; margin-left:0.5rem;">
-                <button class="msg-menu-btn" style="background:transparent; border:none; cursor:pointer; font-size:1.2rem; color:#888; padding:0 0.25rem;">⋮</button>
-                <div class="msg-menu-dropdown" style="display:none; position:absolute; right:0; top:100%; background:#333; border:1px solid #555; border-radius:4px; z-index:1000; min-width:120px; padding:0.25rem 0;">
-                    ${isOwnMessage ? `<button class="delete-msg-btn" data-id="${msg.id_message}" style="display:block; width:100%; text-align:left; background:transparent; border:none; color:#e74c3c; padding:0.5rem 1rem; cursor:pointer; font-size:0.9rem;">🗑️ Supprimer</button>` : ''}
-                </div>
-            </div>
-        `;
+        // Bouton de suppression direct (visible uniquement pour ses propres messages)
+        let deleteButtonHtml = '';
+        if (isOwnMessage) {
+            deleteButtonHtml = `
+                <button class="delete-msg-btn" data-id="${msg.id_message}" title="Supprimer" style="color:#e74c3c; font-size:1.2rem; padding:0 0.25rem; border:none; background:transparent; cursor:pointer; margin-left:0.5rem;">
+                    🗑️
+                </button>
+            `;
+        }
 
         return `
             <div class="message" data-msg-id="${msg.id_message}" style="${extraStyle}">
@@ -209,7 +209,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <img src="${avatarUrl}" alt="Avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
                     <strong>${displayPseudo}</strong>
                     <small>${dateStr}</small>
-                    ${menuHtml}
+                    ${deleteButtonHtml}
                 </div>
                 <div style="margin-top:0.25rem;">
                     ${prefixEmoji}${contenu}
@@ -224,33 +224,6 @@ document.addEventListener('DOMContentLoaded', function () {
         div.appendChild(document.createTextNode(str));
         return div.innerHTML;
     }
-
-    // ---------- Gestion du menu trois points (ouverture/fermeture) ----------
-    // Délégation d'événement pour ouvrir le menu
-    messagesContainer.addEventListener('click', function (e) {
-        const menuBtn = e.target.closest('.msg-menu-btn');
-        if (!menuBtn) return;
-
-        e.stopPropagation();
-
-        // Fermer tous les autres menus ouverts
-        document.querySelectorAll('.msg-menu-dropdown').forEach(function (dd) {
-            dd.style.display = 'none';
-        });
-
-        // Ouvrir le menu associé
-        const dropdown = menuBtn.parentElement.querySelector('.msg-menu-dropdown');
-        if (dropdown) {
-            dropdown.style.display = (dropdown.style.display === 'block') ? 'none' : 'block';
-        }
-    });
-
-    // Fermer tous les menus quand on clique ailleurs
-    document.addEventListener('click', function () {
-        document.querySelectorAll('.msg-menu-dropdown').forEach(function (dd) {
-            dd.style.display = 'none';
-        });
-    });
 
     // ---------- Délégation d'événement pour la suppression de messages ----------
     messagesContainer.addEventListener('click', function (e) {
