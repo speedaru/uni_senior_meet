@@ -14,7 +14,7 @@ require_login('../auth/login.php');
     <h1>Chat Senior</h1>
 
     <!-- Boîte de dialogue -->
-    <article id="chat-box" style="height: 400px; overflow-y: auto; padding: 1rem; background: #f9f9f9; border: 1px solid #ddd; border-radius: 8px;">
+    <article id="chat-box" style="height: 400px; overflow-y: auto; padding: 1rem;">
         <div id="messages-container">
             <!-- Les messages seront injectés ici par JavaScript -->
         </div>
@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 messagesContainer.innerHTML = '';
 
                 if (messages.length === 0) {
-                    messagesContainer.innerHTML = '<p style="text-align:center;color:#888;">Aucun message pour le moment. Soyez le premier à écrire !</p>';
+                    messagesContainer.innerHTML = '<p style="text-align:center;">Aucun message pour le moment. Soyez le premier à écrire !</p>';
                     return;
                 }
 
@@ -72,13 +72,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     let extraStyle = '';
                     let prefixEmoji = '';
                     if (msg.type_message === 'anniversaire') {
-                        extraStyle = 'background: #fff3cd; border-left: 4px solid #ffc107; padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
+                        extraStyle = 'background: rgba(255, 193, 7, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
                         prefixEmoji = '🎂 ';
                     } else if (msg.type_message === 'fetes') {
-                        extraStyle = 'background: #d4edda; border-left: 4px solid #28a745; padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
+                        extraStyle = 'background: rgba(40, 167, 69, 0.2); padding: 0.5rem; margin-bottom: 0.5rem; border-radius: 4px;';
                         prefixEmoji = '🎉 ';
                     } else {
-                        extraStyle = 'padding: 0.5rem; margin-bottom: 0.5rem; border-bottom: 1px solid #eee;';
+                        extraStyle = 'padding: 0.5rem; margin-bottom: 0.5rem;';
                     }
 
                     messageDiv.style.cssText = extraStyle;
@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <div style="display:flex;align-items:center;gap:0.5rem;">
                             <img src="${avatarUrl}" alt="Avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
                             <strong>${pseudo}</strong>
-                            <small style="color:#888;">${dateStr}</small>
+                            <small>${dateStr}</small>
                         </div>
                         <div style="margin-top:0.25rem;">
                             ${prefixEmoji}${contenu}
