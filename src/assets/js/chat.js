@@ -191,7 +191,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (parseInt(msg.id_expediteur) === currentUserId) {
             displayPseudo = 'Vous';
             deleteButtonHtml = `
-                <button class="delete-msg-btn outline secondary" data-id="${msg.id_message}" title="Supprimer" style="padding:0; border:none; background:transparent; cursor:pointer; margin-left:0.5rem;">
+                <button class="delete-msg-btn" data-id="${msg.id_message}" title="Supprimer" style="color:#e74c3c; font-size:1.2rem; padding:0 0.25rem; border:none; background:transparent; cursor:pointer; margin-left:0.5rem;">
                     🗑️
                 </button>
             `;
@@ -202,7 +202,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 <div style="display:flex;align-items:center;gap:0.5rem;">
                     <img src="${avatarUrl}" alt="Avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
                     <strong>${displayPseudo}</strong>
-                    <small>${dateStr}${deleteButtonHtml}</small>
+                    <small>${dateStr}</small>
+                    ${deleteButtonHtml}
                 </div>
                 <div style="margin-top:0.25rem;">
                     ${prefixEmoji}${contenu}
