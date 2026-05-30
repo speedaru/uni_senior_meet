@@ -30,7 +30,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['id_user'] = $user['id_user'];
                 $_SESSION['email']   = $user['email'];
                 $_SESSION['pseudo']  = $user['pseudo'];
+                $_SESSION['username'] = $user['pseudo']; // alias for display
                 $_SESSION['role']    = $user['role_user'];
+
+                // Mise à jour de la date de dernière connexion
+                $stmtUpdate = $pdo->prepare("UPDATE utilisateur SET date_derniere_connexion = CURRENT_TIMESTAMP WHERE id_user = ?");
+                $stmtUpdate->execute([$user['id_user']]);
 
                 header("Location: " . $url);
                 exit();
