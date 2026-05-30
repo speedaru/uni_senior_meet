@@ -18,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $id_expediteur = (int)$_SESSION['id_user'];
 $contenu       = trim($_POST['contenu'] ?? '');
 $type_message  = $_POST['type_message'] ?? 'standard';
+$id_destinataire = isset($_POST['id_destinataire']) ? (int)$_POST['id_destinataire'] : 0;
 
 // Validation du type de message
 $types_valides = ['standard', 'anniversaire', 'fetes'];
@@ -30,11 +31,12 @@ if (empty($contenu)) {
     exit;
 }
 
-try {
-    // Pour un chat global, on utilise l'ID de l'admin (id_user = 1) comme destinataire
-    // afin de satisfaire la contrainte de clé étrangère et la règle no_self_message.
-    $id_destinataire = 1; // admin
+if ($id_destinataire <= 0 || $id_destinataire === $id_expediteur) {
+    echo json_encode(['success' => false, 'message' => 'Destinataire invalide.']);
+    exit;
+}
 
+try {
     $stmt = $pdo->prepare('
         INSERT INTO message_chat (id_expediteur, id_destinataire, contenu, type_message)
         VALUES (:id_expediteur, :id_destinataire, :contenu, :type_message)

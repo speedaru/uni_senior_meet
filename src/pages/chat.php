@@ -2,12 +2,27 @@
 /**
  * Page de chat senior (salon de discussion commun)
  * Utilise AJAX Polling pour rafraîchir les messages toutes les 2 secondes.
+ * Permet d'envoyer des messages à un correspondant spécifique.
  */
 
 require_once __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../includes/auth_functions.php';
 
 require_login('../auth/login.php');
+
+$current_user_id = (int)$_SESSION['id_user'];
+
+// Récupération de la liste des autres seniors
+$stmt_users = $pdo->prepare('SELECT id_user, pseudo FROM utilisateur WHERE id_user != :current_user ORDER BY pseudo ASC');
+$stmt_users->execute([':current_user' => $current_user_id]);
+$other_users = $stmt_users->fetchAll(PDO::FETCH_ASSOC);
+
+// Construction d'un tableau associatif id => pseudo pour le JavaScript
+$users_map = [];
+foreach ($other_users as $u) {
+    $users_map[(int)$u['id_user']] = $u['pseudo'];
+}
+$users_json = json_encode($users_map);
 ?>
 
 <section>
@@ -34,6 +49,14 @@ require_login('../auth/login.php');
                 </select>
             </div>
             <div>
+                <select id="id_destinataire" name="id_destinataire" required>
+                    <option value="">-- Envoyer à (Choisir un correspondant) --</option>
+                    <?php foreach ($other_users as $u): ?>
+                        <option value="<?php echo (int)$u['id_user']; ?>"><?php echo h($u['pseudo']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
                 <button type="submit">Envoyer</button>
             </div>
         </div>
@@ -46,6 +69,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const chatForm = document.getElementById('chat-form');
     const messageInput = document.getElementById('message-input');
     const typeSelect = document.getElementById('type-message-select');
+    const destinataireSelect = document.getElementById('id_destinataire');
+
+    // Identifiant de l'utilisateur connecté (injecté par PHP)
+    const currentUserId = <?php echo $current_user_id; ?>;
+    // Tableau associatif id => pseudo pour tous les autres utilisateurs
+    const users = <?php echo $users_json; ?>;
 
     // Fonction pour charger les messages via AJAX
     function chargerMessages() {
@@ -83,10 +112,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     messageDiv.style.cssText = extraStyle;
 
-                    // Pseudo et avatar
-                    const pseudo = escapeHtml(msg.pseudo);
-                    const avatar = msg.avatar ? escapeHtml(msg.avatar) : 'default_avatar.png';
-                    const avatarUrl = '../assets/img/' + avatar;
+                    // Déterminer le pseudo à afficher
+                    let displayPseudo = '';
+                    let avatar = msg.avatar ? escapeHtml(msg.avatar) : 'default_avatar.png';
+                    let avatarUrl = '../assets/img/' + avatar;
+
+                    if (parseInt(msg.id_expediteur) === currentUserId) {
+                        // Message envoyé par l'utilisateur connecté
+                        const destPseudo = msg.destinataire_pseudo ? escapeHtml(msg.destinataire_pseudo) : 'Inconnu';
+                        displayPseudo = 'Vous (à ' + destPseudo + ')';
+                    } else {
+                        // Message reçu
+                        displayPseudo = escapeHtml(msg.pseudo);
+                    }
 
                     // Date formatée
                     const dateObj = new Date(msg.date_envoi);
@@ -104,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     messageDiv.innerHTML = `
                         <div style="display:flex;align-items:center;gap:0.5rem;">
                             <img src="${avatarUrl}" alt="Avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
-                            <strong>${pseudo}</strong>
+                            <strong>${displayPseudo}</strong>
                             <small>${dateStr}</small>
                         </div>
                         <div style="margin-top:0.25rem;">
@@ -145,10 +183,17 @@ document.addEventListener('DOMContentLoaded', function () {
         if (contenu === '') return;
 
         const typeMessage = typeSelect.value;
+        const idDestinataire = destinataireSelect.value;
+
+        if (!idDestinataire) {
+            alert('Veuillez choisir un destinataire.');
+            return;
+        }
 
         const formData = new FormData();
         formData.append('contenu', contenu);
         formData.append('type_message', typeMessage);
+        formData.append('id_destinataire', idDestinataire);
 
         fetch('../actions/send_message.php', {
             method: 'POST',
