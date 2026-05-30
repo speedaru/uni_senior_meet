@@ -5,118 +5,121 @@ $err = null;
 $suc = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nom = trim($_POST['nom'] ?? '');
+    $nom    = trim($_POST['nom'] ?? '');
     $prenom = trim($_POST['prenom'] ?? '');
-    $u = trim($_POST['username'] ?? '');
-    $p = $_POST['password'] ?? '';
+    $email  = trim($_POST['email'] ?? '');
+    $tel    = trim($_POST['tel'] ?? '');
+    $pseudo = trim($_POST['pseudo'] ?? '');
+    $mdp    = $_POST['mdp'] ?? '';
 
-    if (empty($nom) || empty($prenom) || empty($u) || empty($p)) {
+    if (empty($nom) || empty($prenom) || empty($email) || empty($tel) || empty($pseudo) || empty($mdp)) {
         $err = "Tous les champs sont obligatoires.";
-    } elseif (strlen($p) < 6) {
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $err = "L'adresse email n'est pas valide.";
+    } elseif (strlen($mdp) < 6) {
         $err = "Le mot de passe doit contenir au moins 6 caractères.";
     } else {
         try {
-            $pdo->beginTransaction();
+            $hash = password_hash($mdp, PASSWORD_DEFAULT);
 
-            $sql1 = "INSERT INTO client (nom, prenom, adresse, num_tel, niveau_ski, taille, poids, pointure, date_naissance) 
-                     VALUES (?, ?, 'À renseigner', '0000000000', 'débutant', 0, 0, 0, '2000-01-01')
-                     RETURNING id_client";
-            $q1 = $pdo->prepare($sql1);
-            $q1->execute([$nom, $prenom]);
+            $sql = "INSERT INTO utilisateur (nom, prenom, email, num_tel, pseudo, mdp_hash, role_user)
+                    VALUES (?, ?, ?, ?, ?, ?, 'senior')";
+            $q = $pdo->prepare($sql);
+            $q->execute([$nom, $prenom, $email, $tel, $pseudo, $hash]);
 
-            $id_client = $q1->fetchColumn();
-
-            $hash = password_hash($p, PASSWORD_DEFAULT);
-            $sql2 = "INSERT INTO compte_utilisateur (username, mdp_hash, role, id_client) 
-                     VALUES (?, ?, 'client', ?)
-                     RETURNING id_user";
-            $q2 = $pdo->prepare($sql2);
-            $q2->execute([$u, $hash, $id_client]);
-
-            $id_user = $q2->fetchColumn();
-
-            $sql3 = "INSERT INTO gestion_voyageurs (id_user, id_client)
-                     VALUES (?, ?)";
-            $q3 = $pdo->prepare($sql3);
-            $q3->execute([$id_user, $id_client]);
-
-            $pdo->commit();
             $suc = "Compte créé avec succès ! Vous pouvez vous connecter.";
 
-        } catch (PDOException $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
+            // Simulation d'un SMS de confirmation (toast JS)
+            echo "<script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const toast = document.createElement('div');
+                    toast.style.position = 'fixed';
+                    toast.style.bottom = '20px';
+                    toast.style.right = '20px';
+                    toast.style.backgroundColor = '#28a745';
+                    toast.style.color = '#fff';
+                    toast.style.padding = '15px 25px';
+                    toast.style.borderRadius = '8px';
+                    toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.2)';
+                    toast.style.zIndex = '9999';
+                    toast.style.fontSize = '1rem';
+                    toast.innerText = '📱 SMS de confirmation envoyé au ' + '" . htmlspecialchars($tel, ENT_QUOTES) . "';
+                    document.body.appendChild(toast);
+                    setTimeout(() => { toast.remove(); }, 5000);
+                });
+            </script>";
 
+        } catch (PDOException $e) {
             if ($e->getCode() === '23505') {
-                $err = "Ce nom d'utilisateur est déjà utilisé.";
+                $err = "Ce pseudo ou cet email est déjà utilisé.";
             } else {
-                $err = "Erreur technique lors de l'inscription. Error " . $e->getCode();
+                $err = "Erreur technique lors de l'inscription. Code : " . $e->getCode();
             }
         }
     }
 }
 ?>
 
-<link rel="stylesheet" type="text/css" href="../css/register.css">
-
-<main class="bloc-page">
-    <div class="boite-register">
-        <center>
-            <h2>Rejoindre Zarza-Ski</h2>
-            <p>Créez votre compte pour réserver un séjour</p>
-        </center>
+<main class="container">
+    <article>
+        <header>
+            <h2>Rejoindre Old Dating</h2>
+            <p>Créez votre compte pour rencontrer d'autres seniors</p>
+        </header>
 
         <?php if ($err): ?>
-            <div class="boite-erreur">
+            <div class="alert alert-danger" role="alert">
                 <b>Attention :</b> <?php echo htmlspecialchars($err); ?>
             </div>
         <?php endif; ?>
 
         <?php if ($suc): ?>
-            <div class="boite-succes">
+            <div class="alert alert-success" role="alert">
                 <b>Félicitations :</b> <?php echo htmlspecialchars($suc); ?>
             </div>
         <?php endif; ?>
 
         <form action="register.php" method="POST">
-            <p>
-                <label for="nom"><b>Nom :</b></label><br>
-                <input type="text" name="nom" id="nom" value="<?php echo isset($_POST['nom']) ? htmlspecialchars($_POST['nom']) : ''; ?>" required>
-            </p>
+            <div class="grid">
+                <label for="nom">
+                    Nom
+                    <input type="text" name="nom" id="nom" value="<?php echo isset($_POST['nom']) ? htmlspecialchars($_POST['nom']) : ''; ?>" required>
+                </label>
 
-            <p>
-                <label for="prenom"><b>Prénom :</b></label><br>
-                <input type="text" name="prenom" id="prenom" value="<?php echo isset($_POST['prenom']) ? htmlspecialchars($_POST['prenom']) : ''; ?>" required>
-            </p>
+                <label for="prenom">
+                    Prénom
+                    <input type="text" name="prenom" id="prenom" value="<?php echo isset($_POST['prenom']) ? htmlspecialchars($_POST['prenom']) : ''; ?>" required>
+                </label>
+            </div>
 
-            <p>
-                <label for="username"><b>Nom d'utilisateur :</b></label><br>
-                <input type="text" name="username" id="username" value="<?php echo isset($_POST['username']) ? htmlspecialchars($_POST['username']) : ''; ?>" required>
-            </p>
+            <label for="email">
+                Adresse email
+                <input type="email" name="email" id="email" value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>" required>
+            </label>
 
-            <p>
-                <label for="password"><b>Mot de passe :</b></label><br>
-                <input type="password" name="password" id="password" required>
-            </p>
+            <label for="tel">
+                Numéro de téléphone
+                <input type="tel" name="tel" id="tel" value="<?php echo isset($_POST['tel']) ? htmlspecialchars($_POST['tel']) : ''; ?>" required>
+            </label>
 
-            <p>
-                <input type="submit" value="S'inscrire" class="btn-validation">
-            </p>
+            <label for="pseudo">
+                Pseudo (nom d'utilisateur)
+                <input type="text" name="pseudo" id="pseudo" value="<?php echo isset($_POST['pseudo']) ? htmlspecialchars($_POST['pseudo']) : ''; ?>" required>
+            </label>
+
+            <label for="mdp">
+                Mot de passe (min. 6 caractères)
+                <input type="password" name="mdp" id="mdp" required>
+            </label>
+
+            <button type="submit" class="contrast">S'inscrire</button>
         </form>
 
-        <hr>
-
-        <center>
-            <p>Déjà un compte ?</p>
-            <a href="login.php"><b>Se connecter à l'espace</b></a>
-        </center>
-    </div>
-
-    <br>
-    <center>
-        <a href="../index.php">Retour à l'accueil</a>
-    </center>
+        <footer>
+            <p>Déjà un compte ? <a href="login.php"><strong>Connectez-vous</strong></a></p>
+            <p><a href="../index.php">Retour à l'accueil</a></p>
+        </footer>
+    </article>
 </main>
 
 <?php require_once '../includes/footer.php'; ?>
